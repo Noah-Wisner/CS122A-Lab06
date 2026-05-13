@@ -37,7 +37,7 @@ void send_pixel(uint16_t pixel) {
     spi_write_blocking(SPI_PORT, bytes, 2);
 }
 
-// Get pixel at (x, y) from sprite
+
 uint16_t get_pixel(int x, int y) {
     return sprite[y * SPRITE_W + x];
 }
@@ -62,7 +62,7 @@ int main()
         for (int i = 0; i < 256; i++) {
             int x, y;
             switch (rotation) {
-                case 0: // normal
+                case 0: // 0 degrees
                     x = i % SPRITE_W;
                     y = i / SPRITE_W;
                     break;
