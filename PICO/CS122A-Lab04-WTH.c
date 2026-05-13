@@ -1,13 +1,14 @@
 #include "pico/stdlib.h"
 #include "hardware/spi.h"
 
-//SPI PINS
 #define SPI_PORT spi0
-#define PIN_CS   17     //Chip Select
-#define PIN_SCK  18     //Serial Clock
-#define PIN_MOSI 19     //Master -> Slave
+#define PIN_CS   17
+#define PIN_SCK  18
+#define PIN_MOSI 19
 
-//ANIMATION
+#define SPRITE_W 16
+#define SPRITE_H 16
+
 const uint16_t sprite[] = {
     0x0000, 0x0000, 0x0000, 0x0000, 0xF800, 0xF800, 0xF800, 0xF800, 0xF800, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
     0x0000, 0x0000, 0x0000, 0xF800, 0xF800, 0xF800, 0xF800, 0xF800, 0xF800, 0xF800, 0xF800, 0xF800, 0x0000, 0x0000, 0x0000, 0x0000,
@@ -29,34 +30,63 @@ const uint16_t sprite[] = {
 
 const unsigned int sprite_size = sizeof(sprite) / sizeof(sprite[0]);
 
+void send_pixel(uint16_t pixel) {
+    uint8_t bytes[2];
+    bytes[0] = (pixel >> 8) & 0xFF;
+    bytes[1] = pixel & 0xFF;
+    spi_write_blocking(SPI_PORT, bytes, 2);
+}
+
+// Get pixel at (x, y) from sprite
+uint16_t get_pixel(int x, int y) {
+    return sprite[y * SPRITE_W + x];
+}
+
 int main()
 {
-    //SPI init
-    spi_init(SPI_PORT, 1000*1000);  //1Mhz
+    spi_init(SPI_PORT, 1000*1000);
     gpio_set_function(PIN_SCK,  GPIO_FUNC_SPI);
     gpio_set_function(PIN_MOSI, GPIO_FUNC_SPI);
-    
-    //CS init
+
     gpio_init(PIN_CS);
     gpio_set_dir(PIN_CS, GPIO_OUT);
-    gpio_put(PIN_CS, 1);    //idle high
+    gpio_put(PIN_CS, 1);
 
-    uint8_t bytes[2];
+    int rotation = 0;
+    absolute_time_t next_rotate = make_timeout_time_ms(1000);
 
-    while (true) 
+    while (true)
     {
-        //write SPI
         gpio_put(PIN_CS, 0);
 
-        for (int i = 0; i < sprite_size; i++)
-        {
-            uint16_t pixel = sprite[i];
-
-            bytes[0] = (pixel >> 8) & 0xFF; // high byte
-            bytes[1] = pixel & 0xFF;        // low byte
-            spi_write_blocking(SPI_PORT, bytes, 2);
+        for (int i = 0; i < 256; i++) {
+            int x, y;
+            switch (rotation) {
+                case 0: // normal
+                    x = i % SPRITE_W;
+                    y = i / SPRITE_W;
+                    break;
+                case 1: // 90 degrees clockwise
+                    x = i / SPRITE_W;
+                    y = (SPRITE_H - 1) - (i % SPRITE_H);
+                    break;
+                case 2: // 180 degrees
+                    x = (SPRITE_W - 1) - (i % SPRITE_W);
+                    y = (SPRITE_H - 1) - (i / SPRITE_W);
+                    break;
+                case 3: // 270 degrees clockwise
+                    x = (SPRITE_W - 1) - (i / SPRITE_W);
+                    y = i % SPRITE_H;
+                    break;
+            }
+            send_pixel(get_pixel(x, y));
         }
 
         gpio_put(PIN_CS, 1);
+
+        if (absolute_time_diff_us(get_absolute_time(), next_rotate) <= 0) {
+            rotation = (rotation + 1) % 4;
+            next_rotate = make_timeout_time_ms(1000);
+        }
     }
 }

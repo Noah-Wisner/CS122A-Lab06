@@ -1,3 +1,6 @@
+`include "spi.sv"
+`include "sprite_buf_Ex2.sv"
+`include "display.sv"
 module top (
     input  wire CLK,
 
@@ -7,7 +10,7 @@ module top (
     output wire [5:0] LCD_G,
     output wire [4:0] LCD_B,
 
-    input wire SCK
+    input wire SCK,
     input wire MOSI,
     input wire CS
 );

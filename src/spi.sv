@@ -3,7 +3,7 @@ module spi (
     input CS,       // active low
     input MOSI,
     output reg we,
-    output reg [7:0] waddr,
+    output reg [7:0] waddr = 0,
     output reg [15:0] wdata
 );
 
@@ -39,7 +39,7 @@ always @(posedge SCK) begin
             if (waddr != 8'd255)
                 waddr <= waddr + 1;
             else
-                wadder <= 0;
+                waddr <= 0;
         end
     end
 end
