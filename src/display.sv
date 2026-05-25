@@ -22,7 +22,12 @@ reg [8:0] screen_y = 0;
 reg [1:0] counter = 0;
 reg clk_div = 0;
 
-assign pixel_address = ((y % 16) << 4) | (x % 16);
+reg [7:0] pixel_address_reg = 0;
+assign pixel_address = pixel_address_reg;
+
+always @(posedge LCD_CLK) begin
+    pixel_address_reg <= ((screen_y % 16) << 4) | (screen_x % 16);
+end
 
 always @(posedge CLK)
     clk_div <= ~clk_div;
@@ -47,9 +52,9 @@ end
 always @(*) begin
     LCD_R = 0; LCD_G = 0; LCD_B = 0;
     if (LCD_DEN) begin
-        LCD_R = pixel[15:11];
+        LCD_R = pixel[4:0];
         LCD_G = pixel[10:5];
-        LCD_B = pixel[4:0];
+        LCD_B = pixel[15:11];
     end
 end
 

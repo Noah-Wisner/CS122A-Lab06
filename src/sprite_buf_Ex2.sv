@@ -6,7 +6,7 @@ module dp_buffer #(
     input  logic clk,
 
     // Write port
-    input  logic we,
+    input  logic we,        //write enable
     input  logic [ADDR_W-1:0] waddr,
     input  logic [WIDTH-1:0]  wdata,
 
